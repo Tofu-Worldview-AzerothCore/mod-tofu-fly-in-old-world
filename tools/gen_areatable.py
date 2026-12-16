@@ -1,8 +1,8 @@
 """Generate mod-fly-in-old-world's area data from the server's stock AreaTable.dbc (3.3.5a, build 12340).
 
-Every AreaTable record on Eastern Kingdoms (ContinentID 0) or Kalimdor (ContinentID 1) gets AREA_FLAG_OUTLAND (0x400), which is the only thing the core (AreaTableEntry::IsFlyable) and the client check to treat an area as flyable. Nothing else in a record changes, except for the areas in SANCTUARY_AREAS.
+Every AreaTable record on Eastern Kingdoms (ContinentID 0) or Kalimdor (ContinentID 1) gets AREA_FLAG_OUTLAND (0x400), which is the only thing the core (AreaTableEntry::IsFlyable) and the client check to treat an area as flyable. Nothing else in a record changes, except for the areas in EXTRA_AREA_FLAGS.
 
-Tofu Worldview addition (not part of flying): the areas in SANCTUARY_AREAS (GM Island, 876) also get AREA_FLAG_SANCTUARY (0x800), so no player-controlled unit can attack another there (Player::UpdateArea sets UNIT_BYTE2_FLAG_SANCTUARY, Unit::IsValidAttackTarget refuses PvP; duels still work). It lives here because this generator owns the full areatable_dbc record of every old-world area, and a second file writing the same row would be overwritten whenever this one re-applies.
+Tofu Worldview additions (not part of flying), in EXTRA_AREA_FLAGS: GM Island (876) also gets AREA_FLAG_SANCTUARY (0x800), so no player-controlled unit can attack another there (Player::UpdateArea sets UNIT_BYTE2_FLAG_SANCTUARY, Unit::IsValidAttackTarget refuses PvP; duels still work), and AREA_FLAG_REST_ZONE_HORDE (0x400000) plus AREA_FLAG_REST_ZONE_ALLIANCE (0x800000), so characters of both factions rest anywhere on the island (Player::UpdateArea sets REST_FLAG_IN_FACTION_AREA for the flag of the character's original faction). They live here because this generator owns the full areatable_dbc record of every old-world area, and a second file writing the same row would be overwritten whenever this one re-applies.
 
 Outputs (each optional):
   --sql     server side: full-record areatable_dbc rows for those areas (a row replaces the whole DBC record with that ID), as DELETE by ID list then INSERT, so the file gives the same result however often it runs
@@ -18,7 +18,12 @@ import argparse, hashlib, struct, sys
 
 AREA_FLAG_OUTLAND = 0x400
 AREA_FLAG_SANCTUARY = 0x800
-SANCTUARY_AREAS = (876,)  # GM Island (Tofu guild hub); must be old-world records
+AREA_FLAG_REST_ZONE_HORDE = 0x400000
+AREA_FLAG_REST_ZONE_ALLIANCE = 0x800000
+# Tofu Worldview areas that get flags beyond 0x400; must be old-world records.
+EXTRA_AREA_FLAGS = {
+    876: AREA_FLAG_SANCTUARY | AREA_FLAG_REST_ZONE_HORDE | AREA_FLAG_REST_ZONE_ALLIANCE,  # GM Island (Tofu guild hub): sanctuary, rest zone for both factions
+}
 FIELD_COUNT = 36
 RECORD_SIZE = FIELD_COUNT * 4
 OLD_WORLD = (0, 1)
@@ -89,11 +94,11 @@ def main():
     ids = sorted(t[1] for t in targets)
     per_map = {m: sum(1 for i, _, _ in targets if struct.unpack_from('<i', records[i], CONTINENT * 4)[0] == m) for m in OLD_WORLD}
 
-    missing = [x for x in SANCTUARY_AREAS if x not in ids]
+    missing = [x for x in EXTRA_AREA_FLAGS if x not in ids]
     if missing:
-        sys.exit('sanctuary areas not among the old-world records: %s' % missing)
+        sys.exit('extra-flag areas not among the old-world records: %s' % missing)
     for i, area_id, flags in targets:
-        extra = AREA_FLAG_SANCTUARY if area_id in SANCTUARY_AREAS else 0
+        extra = EXTRA_AREA_FLAGS.get(area_id, 0)
         struct.pack_into('<I', records[i], FLAGS * 4, flags | AREA_FLAG_OUTLAND | extra)
 
     print('stock AreaTable.dbc: %d records, sha1 %s' % (len(records), stock_sha1))
@@ -101,6 +106,7 @@ def main():
 
     id_list = ','.join(str(x) for x in ids)
     check = 'SELECT COUNT(*) FROM acore_world.areatable_dbc WHERE ContinentID IN (0, 1) AND (Flags & 1024) <> 0; -- expected %d' % len(targets)
+    rest_check = 'SELECT ID, Flags FROM acore_world.areatable_dbc WHERE (Flags & %d) <> 0; -- expected %s' % (AREA_FLAG_REST_ZONE_HORDE | AREA_FLAG_REST_ZONE_ALLIANCE, '; '.join('%d, %d' % (t[1], struct.unpack_from('<I', records[t[0]], FLAGS * 4)[0]) for t in sorted(targets, key=lambda t: t[1]) if struct.unpack_from('<I', records[t[0]], FLAGS * 4)[0] & (AREA_FLAG_REST_ZONE_HORDE | AREA_FLAG_REST_ZONE_ALLIANCE)))
     sanctuary_check = 'SELECT ID, Flags FROM acore_world.areatable_dbc WHERE (Flags & 2048) <> 0; -- expected %s' % '; '.join('%d, %d' % (t[1], struct.unpack_from('<I', records[t[0]], FLAGS * 4)[0]) for t in sorted(targets, key=lambda t: t[1]) if struct.unpack_from('<I', records[t[0]], FLAGS * 4)[0] & AREA_FLAG_SANCTUARY)
 
     if a.sql:
@@ -110,12 +116,13 @@ def main():
             rows.append('(' + ', '.join(sql_value(k, records[i], n, strings) for n, (_, k) in enumerate(COLUMNS)) + ')')
         with open(a.sql, 'w', encoding='utf-8', newline='\n') as f:
             f.write('-- mod-fly-in-old-world (Tofu Worldview fork): make every Eastern Kingdoms and Kalimdor area flyable on the server.\n')
-            f.write('-- Changes: areatable_dbc gets the full stock record of each of the %d AreaTable.dbc records with ContinentID 0 or 1 (Eastern Kingdoms %d, Kalimdor %d), with Flags |= 0x400 (AREA_FLAG_OUTLAND, the flag AreaTableEntry::IsFlyable checks). Nothing else changes, except Tofu Worldview sanctuary areas %s, which also get Flags |= 0x800 (AREA_FLAG_SANCTUARY: no PvP attacks, duels still allowed). Whether a character may actually fly there is decided by the module (FlyInOldWorld.* in mod_fly_in_old_world.conf).\n' % (len(targets), per_map[0], per_map[1], ', '.join(str(x) for x in SANCTUARY_AREAS)))
+            f.write('-- Changes: areatable_dbc gets the full stock record of each of the %d AreaTable.dbc records with ContinentID 0 or 1 (Eastern Kingdoms %d, Kalimdor %d), with Flags |= 0x400 (AREA_FLAG_OUTLAND, the flag AreaTableEntry::IsFlyable checks). Nothing else changes, except Tofu Worldview areas with extra flags: %s. Whether a character may actually fly there is decided by the module (FlyInOldWorld.* in mod_fly_in_old_world.conf).\n' % (len(targets), per_map[0], per_map[1], '; '.join('%d Flags |= 0x%X' % (k, v) for k, v in sorted(EXTRA_AREA_FLAGS.items()))))
             f.write('-- Schema: acore_world. A DB row replaces the whole DBC record with the same ID, so each row carries the full record.\n')
             f.write('-- Generated by tools/gen_areatable.py from the server stock AreaTable.dbc, sha1 %s. Re-runnable: DELETE by ID list, then INSERT fixed values.\n' % stock_sha1)
             f.write('-- Needs: worldserver restart (DBC stores load at startup). Clients need the matching AreaTable.dbc in patch-z.mpq, or they refuse to take off.\n')
             f.write('-- Check: %s\n' % check)
             f.write('-- Check: %s\n' % sanctuary_check)
+            f.write('-- Check: %s\n' % rest_check)
             f.write('-- Revert: revert/revert_tofu_fiow_01_areatable_flyable.sql\n\n')
             f.write('DELETE FROM `areatable_dbc` WHERE `ID` IN (%s);\n\n' % id_list)
             f.write('INSERT INTO `areatable_dbc` (%s) VALUES\n' % cols)
