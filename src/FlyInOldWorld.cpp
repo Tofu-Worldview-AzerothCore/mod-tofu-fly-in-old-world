@@ -1,4 +1,8 @@
 /*
+ * Copyright (C) 2016+ AzerothCore <www.azerothcore.org>, released under GNU AGPL v3 license: https://github.com/azerothcore/azerothcore-wotlk/blob/master/LICENSE-AGPL3
+ */
+
+/*
  * mod-fly-in-old-world: flying in Eastern Kingdoms and Kalimdor, gated like Northrend.
  *
  * The module's SQL and the patched client AreaTable.dbc (tools/gen_areatable.py) mark both maps flyable.
