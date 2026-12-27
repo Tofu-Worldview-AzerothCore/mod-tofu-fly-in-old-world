@@ -11,7 +11,7 @@ Fork of [mod-fly-in-old-world](https://github.com/trackmastersteve/mod-fly-in-ol
 
 ## Install
 
-Clone into `modules/` of your AzerothCore source, re-run CMake, and rebuild. Copy `conf/mod_fly_in_old_world.conf.dist` to `mod_fly_in_old_world.conf`.
+Clone into your AzerothCore source: `git clone https://github.com/Tofu-Worldview-AzerothCore/mod-tofu-fly-in-old-world modules/mod-fly-in-old-world`, re-run CMake, and rebuild. Copy `conf/mod_fly_in_old_world.conf.dist` to `mod_fly_in_old_world.conf`.
 
 Requires the mod-playerbots fork of AzerothCore and a client patch with the `AreaTable.dbc` from `gen_areatable.py --dbc`.
 
