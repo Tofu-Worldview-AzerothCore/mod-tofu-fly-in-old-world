@@ -8,8 +8,8 @@ The core lets a flying mount or flight form work in an area only if the area has
 
 1. Area data. `tools/gen_areatable.py` reads the server's stock `AreaTable.dbc` and sets 0x400 on every record with ContinentID 0 or 1 (972 records at build 12340: Eastern Kingdoms 499, Kalimdor 473). It writes:
    - `data/sql/db-world/tofu_fiow_01_areatable_flyable.sql`: full-record `areatable_dbc` rows (a database row replaces the whole DBC record with that ID), DELETE by ID list then INSERT, so it is re-runnable. The worldserver updater applies it as a module file.
-   - with `--dbc`, the patched client `AreaTable.dbc`, which goes into the client data patch as `DBFilesClient\AreaTable.dbc` (Tofu Worldview: `build_patches.sh` step 1b puts it in `patch-z.mpq`).
-   - Tofu Worldview addition, not part of flying: the areas in `SANCTUARY_AREAS` (GM Island, 876) also get `AREA_FLAG_SANCTUARY` (0x800), so players, their pets, and bots cannot attack each other there whatever their PvP flag; duels still work, and the client shows "(Sanctuary)" once the patched `AreaTable.dbc` is installed. It is here because this file owns the full `areatable_dbc` record of every old-world area; a second SQL file writing the same row would be overwritten whenever this one re-applies. Removing the module also removes the sanctuary.
+   - with `--dbc`, the patched client `AreaTable.dbc`, which goes into the client data patch as `DBFilesClient\AreaTable.dbc`.
+   - Tofu Worldview addition, not part of flying: the areas in `SANCTUARY_AREAS` (GM Island, 876) also get `AREA_FLAG_SANCTUARY` (0x800), so players, their pets, and bots cannot attack each other there whatever their PvP flag; duels still work, and the client shows "(Sanctuary)" once the patched `AreaTable.dbc` is installed. Removing the module also removes the sanctuary.
 2. The gate (`src/FlyInOldWorld.cpp`). For Eastern Kingdoms and Kalimdor only:
    - `FlyInOldWorld.Enable = 0`: nobody flies there. The area data alone would let anyone with flying riding skill fly, so the switch blocks rather than doing nothing.
    - A real player may fly if `FlyInOldWorld.RequiredSpell` is 0 or the player knows it in the active talent spec.
@@ -32,7 +32,7 @@ Upstream taught a custom spell 200001 from a "Tome of Old World Flight" (item 90
 1. Place the repo at `modules/mod-fly-in-old-world`, re-run CMake, and build.
 2. Copy `conf/mod_fly_in_old_world.conf.dist` to the server's `configs/modules` as `mod_fly_in_old_world.conf`.
 3. Start the worldserver: the updater applies `tofu_fiow_01_areatable_flyable.sql`.
-4. Ship the patched `AreaTable.dbc` to every client (Tofu Worldview: `./publish.sh --retail`, which runs `build_patches.sh`). Without it the client refuses to take off in the old world even when the server allows it.
+4. Ship the patched `AreaTable.dbc` to every client. Without it the client refuses to take off in the old world even when the server allows it.
 
 Checks:
 

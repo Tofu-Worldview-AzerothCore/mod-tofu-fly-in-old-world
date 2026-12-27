@@ -1,13 +1,8 @@
 /*
- * mod-fly-in-old-world (Tofu Worldview fork of trackmastersteve/mod-fly-in-old-world): flying in Eastern Kingdoms and Kalimdor, gated like Northrend.
+ * mod-fly-in-old-world: flying in Eastern Kingdoms and Kalimdor, gated like Northrend.
  *
- * The core decides whether a flying mount or flight form works in an area in SpellInfo::CheckLocation: the area must have AREA_FLAG_OUTLAND (AreaTableEntry::IsFlyable) and Player::canFlyInZone must agree. canFlyInZone first asks every PlayerScript through OnPlayerCanFlyInZone, then applies the core's own Northrend rule (Cold Weather Flying, 54197).
- *
- * Stock AreaTable has no AREA_FLAG_OUTLAND on Eastern Kingdoms (map 0) or Kalimdor (map 1). The module's SQL (data/sql/db-world) adds it through areatable_dbc rows on the server, and the client needs the same flag from a patched AreaTable.dbc in patch-z.mpq (tools/gen_areatable.py writes both). With the flag in place, this hook is the only gate left for those two maps:
- *   - Enable = 0: nobody flies there (the hook blocks, since the area data alone would let anyone with flying riding skill fly).
- *   - A real player flies there if RequiredSpell is 0 or the player knows RequiredSpell (default 54197, Cold Weather Flying).
- *   - A mod-playerbots bot whose master is a real player flies there only if that master would be allowed (BotsUseMasterPermission = 1). A bot with no real master, a selfbot, or any bot with BotsUseMasterPermission = 0 uses the real-player rule.
- * Outland, Northrend, and every other map are left to the core.
+ * The module's SQL and the patched client AreaTable.dbc (tools/gen_areatable.py) mark both maps flyable.
+ * This hook then decides who may fly there; Outland, Northrend, and every other map are left to the core.
  */
 
 #include "Config.h"
