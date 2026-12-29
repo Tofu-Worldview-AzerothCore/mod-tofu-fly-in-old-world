@@ -1,11 +1,12 @@
 # mod-fly-in-old-world
 
-Fork of [mod-fly-in-old-world](https://github.com/trackmastersteve/mod-fly-in-old-world) by trackmastersteve, which lets players fly in Eastern Kingdoms and Kalimdor, the two original continents. This fork drops the tome and uses Northrend's rule instead.
+Fork of [mod-fly-in-old-world](https://github.com/trackmastersteve/mod-fly-in-old-world) by trackmastersteve, which lets players fly in Eastern Kingdoms and Kalimdor, the two original continents. This fork drops the tome: riding trainers teach a spell for it, like Cold Weather Flying in Northrend.
 
 <!-- screenshot: A flying mount above Stormwind (docs/mod-fly-in-old-world.png) -->
 
-- Flight needs Cold Weather Flying by default. The spell can be changed or dropped.
-- Playerbots fly when their owner may.
+- Flight needs Homeland Flying (900100) by default, a spell of the Tofu Worldview server that is not in this repo. Set `FlyInOldWorld.RequiredSpell` to 54197 (Cold Weather Flying) or 0 without it.
+- A player's own characters need the spell as bots too. Random and addclass playerbots fly without it.
+- When only the skill is missing, the error names it, in the old world and in Northrend. The texts are in the addon Tofu UI.
 - `tools/gen_areatable.py` writes the server SQL, a revert script, and the client `AreaTable.dbc` from your stock file.
 - GM Island also becomes a sanctuary (no PvP) and a rest zone for both factions.
 

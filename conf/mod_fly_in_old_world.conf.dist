@@ -18,21 +18,22 @@ FlyInOldWorld.Enable = 1
 
 #
 #    FlyInOldWorld.RequiredSpell
-#        Description: Spell a character must know (in its active talent spec) to fly in Eastern Kingdoms and Kalimdor. The flying mount itself still needs its normal riding skill. Reloads with .reload config.
-#        Default:     54197 - Cold Weather Flying (the same rule as Northrend)
-#                     0     - No spell needed; riding skill alone decides
+#        Description: Spell a character must know (in its active talent spec) to fly in Eastern Kingdoms and Kalimdor. The flying mount itself still needs its normal riding skill. It holds for players and for their own characters as bots; random and addclass bots fly without it. Reloads with .reload config. The client's gray buttons and [flyable] macros go by 900100 (the Wow.exe change of the Tofu launcher), whatever is set here.
+#        Default:     900100 - Homeland Flying (Tofu Worldview's own spell)
+#                     54197  - Cold Weather Flying (the same rule as Northrend)
+#                     0      - No spell needed; riding skill alone decides
 #
 
-FlyInOldWorld.RequiredSpell = 54197
+FlyInOldWorld.RequiredSpell = 900100
 
 #
-#    FlyInOldWorld.BotsUseMasterPermission
-#        Description: A mod-playerbots bot whose master is a real player may fly in Eastern Kingdoms and Kalimdor exactly when its master may, whatever the bot knows. Bots copy their master's mount, so your bots fly with you and a friend's bots stay on the ground when that friend cannot fly. Bots without a real master (unaffiliated random bots) and selfbots use the RequiredSpell rule themselves. Reloads with .reload config.
+#    FlyInOldWorld.NameMissingSkill
+#        Description: A player who summons a flying mount or takes a flight form where only the skill for it is missing reads which one, in place of the stock error: Homeland Flying in the old world (when it is the required spell), Cold Weather Flying in Northrend. The texts are in the addon Tofu UI. Reloads with .reload config.
 #        Default:     1 - Enabled
-#                     0 - Every bot uses the RequiredSpell rule itself
+#                     0 - Disabled (the stock error)
 #
 
-FlyInOldWorld.BotsUseMasterPermission = 1
+FlyInOldWorld.NameMissingSkill = 1
 
 #
 #    FlyInOldWorld.Announce
