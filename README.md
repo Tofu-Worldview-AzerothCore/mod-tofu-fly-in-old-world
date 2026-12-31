@@ -8,7 +8,7 @@ Fork of [mod-fly-in-old-world](https://github.com/trackmastersteve/mod-fly-in-ol
 - A player's own characters need the spell as bots too. Random and addclass playerbots fly without it.
 - When only the skill is missing, the error names it, in the old world and in Northrend. The texts are in the addon Tofu UI.
 - `tools/gen_areatable.py` writes the server SQL, a revert script, and the client `AreaTable.dbc` from your stock file.
-- GM Island also becomes a sanctuary (no PvP) and a rest zone for both factions.
+- GM Island also becomes a sanctuary (no PvP) and a rest zone for both factions, and gets sound: a beach's ambience, and Dalaran's music and intro.
 
 ## Install
 
